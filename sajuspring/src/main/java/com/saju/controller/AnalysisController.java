@@ -1,0 +1,55 @@
+package com.saju.controller;
+
+import com.saju.dto.BirthInput;
+import com.saju.dto.Chart;
+import com.saju.service.CalculationClient;
+import com.saju.service.CalculationClient.CalculationException;
+import com.saju.service.CalculationClient.Failure;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class AnalysisController {
+    private final CalculationClient client;
+    private final Clock clock;
+
+    public AnalysisController(CalculationClient client, Clock clock) {
+        this.client = client;
+        this.clock = clock;
+    }
+
+    record Analysis(String analysisId, String analysisToken, Instant expiresAt, Chart chart,
+                    boolean aiAvailable, int remainingQuestions) {}
+    record Error(String code, String message) {}
+
+    @PostMapping(value = "/api/v1/analyses", consumes = "application/json")
+    ResponseEntity<Analysis> analyze(@RequestBody BirthInput birth) {
+        Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+        if (!birth.validOn(now.atZone(ZoneId.of("Asia/Seoul")).toLocalDate())) {
+            throw new CalculationException(Failure.INVALID_BIRTH);
+        }
+        var result = new Analysis(null, null, null, client.calculate(birth, now), false, 0);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
+    }
+
+    @ExceptionHandler(CalculationException.class)
+    ResponseEntity<Error> failure(CalculationException ex) {
+        return ResponseEntity.status(ex.failure.status).cacheControl(CacheControl.noStore())
+                .body(new Error(ex.failure.name(), ex.failure.message));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<Error> malformed() {
+        return ResponseEntity.badRequest().cacheControl(CacheControl.noStore())
+                .body(new Error("INVALID_REQUEST", "필수 항목과 입력 형식을 확인해 주세요."));
+    }
+}
