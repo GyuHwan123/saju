@@ -37,6 +37,7 @@ try {
     return data
   }
   const exact = await submit()
+  assert.deepEqual(exact.interests, ['LIFE'])
   assert.equal(exact.nameAnalysis, null)
   const panel = result.locator('.name-panel')
   const name = page.locator('#hangul')
@@ -47,7 +48,7 @@ try {
   const card = topic => result.locator('[data-topic=' + topic + ']')
   for (const s of exact.sections) {
     const panel = card(s.topic)
-    if (s.topic !== 'OVERVIEW') await panel.locator(':scope > summary').click()
+    if (!await panel.evaluate(el => el.open)) await panel.locator(':scope > summary').click()
     assert.ok((await panel.innerText()).length > 30)
     assert.ok(await panel.locator('[data-fact]').count())
   }
@@ -89,6 +90,7 @@ try {
     assert.equal((await submit()).timeAnalysis.band, band)
     assert.equal(await panel.locator('.sound-link').count(), 19)
     assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth))
+    await result.locator('#calculations > summary').click()
     assert.match(await result.innerText(), /오행 분포 범위/)
   }
   await page.locator('#mode').selectOption('UNKNOWN')
@@ -96,6 +98,7 @@ try {
   const all = await submit()
   assert.equal(all.nameAnalysis.dayLinks.length, 10)
   assert.equal(all.timeAnalysis.directions.length, 2)
+  await result.locator('.context a').click()
   assert.match(await result.innerText(), /순행 또는 역행/)
   await card('CYCLES').locator(':scope > summary').click()
   for (const [i, route] of all.cycleAnalysis.routes.entries()) {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { analyze } from '../api'
 import Chart from '../components/Chart'
 import Symbol from '../components/Symbol'
@@ -12,6 +12,13 @@ export default function Home() {
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const pending = useRef(false)
+
+  useEffect(() => {
+    if (!result) return
+    const panel = document.getElementById('result')
+    panel.focus({ preventScroll: true })
+    panel.scrollIntoView({ block: 'start' })
+  }, [result])
 
   function clearResult() {
     setResult(null)
@@ -46,11 +53,6 @@ export default function Home() {
     try {
       setResult(await analyze({ birth, timeMode: mode, timeBand: data.get('band'),
         name: hangul ? { hangul } : undefined, interests: choices }))
-      requestAnimationFrame(() => {
-        const panel = document.getElementById('result')
-        panel?.focus({ preventScroll: true })
-        panel?.scrollIntoView({ block: 'start' })
-      })
     } catch (e) {
       setError(e.name === 'Error' ? e.message : '연결이 지연되고 있어요. 입력한 정보는 그대로 두었으니 다시 시도해 주세요.')
     } finally {
