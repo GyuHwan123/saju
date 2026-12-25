@@ -10,7 +10,7 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 public record Reading(Chart chart, AnalysisV2.Summary timeAnalysis, List<Fact> facts,
-                      List<Month> months, Cycles cycleAnalysis) {
+                      List<Month> months, Cycles cycleAnalysis, NameAnalysis nameAnalysis) {
     public enum Status { COMMON, CONDITIONAL, UNKNOWN, OMITTED }
     public enum Rule { PILLAR, MAIN, HIDDEN, STEM_JOIN, BRANCH_JOIN, CLASH, TRANSIT, BOUNDARY, UNAVAILABLE }
     public record Fact(int id, Rule rule, String source, String value, String tenGod, Status status) {

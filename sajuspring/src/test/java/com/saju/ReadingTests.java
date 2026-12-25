@@ -15,7 +15,7 @@ class ReadingTests {
                 new Fact(1, Rule.CLASH, "day/hour", "진술", null, Status.CONDITIONAL),
                 new Fact(2, Rule.UNAVAILABLE, "annual", "", null, Status.UNKNOWN),
                 new Fact(3, Rule.UNAVAILABLE, "cycle", "", null, Status.OMITTED));
-        var sections = new Reading(null, null, facts, null, null).sections();
+        var sections = new Reading(null, null, facts, null, null, null).sections();
         assertThat(sections).hasSize(11);
         assertThat(sections.get(5).factIds()).containsExactly(0, 1);
         assertThat(sections.get(7).factIds()).containsExactly(2);

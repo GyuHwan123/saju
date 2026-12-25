@@ -121,6 +121,33 @@ class AnalysisTests {
     }
 
     @Test
+    void optionalNameValidationAndPrivacy(CapturedOutput output) throws Exception {
+        String prefix = "{\"birth\":" + INPUT + ",\"timeMode\":\"UNKNOWN\",\"timeBand\":null";
+        String path = "/api/v2/analyses";
+        for (String value : new String[]{"", "ㄱ", "김 민수", "김민수A", "金", "가".repeat(11)}) {
+            mvc.perform(post(path).contentType("application/json")
+                            .content(prefix + ",\"name\":{\"hangul\":\"" + value + "\"}}"))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.code").value("INVALID_NAME"));
+        }
+        for (String invalid : new String[]{"{}", "\"김민수\"", "{\"hangul\":\"김민수\",\"hanja\":true}"}) {
+            mvc.perform(post(path).contentType("application/json").content(prefix + ",\"name\":" + invalid + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(calls.get()).isZero();
+        String nfd = java.text.Normalizer.normalize("김민수", java.text.Normalizer.Form.NFD);
+        responseStatus = 503;
+        body = "김민수";
+        for (String suffix : new String[]{"}", ",\"name\":null}", ",\"name\":{\"hangul\":\"" + nfd + "\"}}"}) {
+            var response = mvc.perform(post(path).contentType("application/json").content(prefix + suffix))
+                    .andExpect(status().isServiceUnavailable()).andReturn().getResponse();
+            assertThat(response.getContentAsString(StandardCharsets.UTF_8)).doesNotContain(body, nfd);
+        }
+        assertThat(mapper.readTree(received).at("/name/hangul").asText()).isEqualTo("김민수");
+        assertThat(output.getAll()).doesNotContain("김민수", nfd);
+    }
+
+    @Test
     void forwardsAuthoritativeTimeAndPreservesNulls() throws Exception {
         analyze(INPUT).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("no-store")))

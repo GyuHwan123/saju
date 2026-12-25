@@ -1,5 +1,7 @@
 package com.saju.dto;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -20,8 +22,22 @@ public record AnalysisV2(BirthInput birth, Mode timeMode, Band timeBand) {
                 && (timeMode == Mode.RANGE) == (timeBand != null);
     }
 
+    // Only name is optional. Keep Jackson's missing-creator-property checks for the original fields.
+    public static final class Request {
+        private final AnalysisV2 input;
+        public NameInput name;
+
+        @JsonCreator
+        public Request(@JsonProperty("birth") BirthInput birth, @JsonProperty("timeMode") Mode mode,
+                       @JsonProperty("timeBand") Band band) {
+            input = new AnalysisV2(birth, mode, band);
+        }
+
+        public AnalysisV2 input() { return input; }
+    }
+
     public record Calculation(BirthInput birth, Mode timeMode, Band timeBand,
-                              Instant asOf, String rulesVersion) {}
+                              Instant asOf, String rulesVersion, NameInput name) {}
 
     public record Result(Chart chart, Summary timeAnalysis) {
         public boolean matches(AnalysisV2 request, Instant now) {
