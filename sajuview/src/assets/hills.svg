@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#7da594"/><stop offset="1" stop-color="#edf2e9"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#366754"/><stop offset="1" stop-color="#edf2e9"/>
+    </linearGradient>
+    <filter id="paper">
+      <feTurbulence baseFrequency=".021 .08" numOctaves="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="11"/>
+    </filter>
+  </defs>
+  <g fill="none" stroke="#637e70" stroke-width="2">
+    <path d="M232 80q10 -2 16 6q6 -10 17 -11m-39 28q8 0 11 4q4 -7 11 -7m24 -43q6 -1 10 4q4 -5 10 -6"/>
+  </g>
+  <g filter="url(#paper)">
+    <path fill="url(#mist)" opacity=".55" d="M-20 120L90 65 156 108 208 118 310 175 365 151 398 165 474 148 627 205 856 222 1032 159 1080 162 1161 119 1205 131 1281 73 1313 91 1362 53 1460 80V320H-20Z"/>
+    <path fill="url(#mist)" d="M-20 64L55 103 92 148 139 139 234 196 337 179 451 254 815 294 1031 204 1123 172 1197 187 1302 115 1348 130 1460 77V320H-20Z"/>
+    <path fill="url(#ink)" opacity=".84" d="M-20 127L45 165 86 174 137 212 204 224 309 265 421 320H-20ZM1460 112L1378 162 1290 192 1196 270 1103 284 1030 320H1460Z"/>
+  </g>
+</svg>

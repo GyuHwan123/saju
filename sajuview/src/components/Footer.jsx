@@ -1,7 +1,3 @@
 export default function Footer() {
-    return (
-        <footer className="footer">
-            © 2026 Saju Project
-        </footer>
-    );
+  return <footer>© 2026 사주록</footer>
 }
