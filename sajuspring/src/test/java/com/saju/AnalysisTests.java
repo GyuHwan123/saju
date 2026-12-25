@@ -78,6 +78,7 @@ class AnalysisTests {
         };
         server.createContext("/internal/v1/calculate", handler);
         server.createContext("/internal/v2/calculate", handler);
+        server.createContext("/internal/v2/details", handler);
         server.setExecutor(java.util.concurrent.ForkJoinPool.commonPool());
         server.start();
         registry.add("python.api-url", () -> "http://127.0.0.1:" + server.getAddress().getPort());

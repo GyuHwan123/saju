@@ -2,6 +2,7 @@ package com.saju.service;
 
 import com.saju.dto.BirthInput;
 import com.saju.dto.AnalysisV2;
+import com.saju.dto.Reading;
 import com.saju.dto.Chart;
 import java.net.SocketTimeoutException;
 import java.time.Instant;
@@ -53,9 +54,9 @@ public class CalculationClient {
         return chart;
     }
 
-    public AnalysisV2.Result calculate(AnalysisV2 input, Instant asOf) {
+    public Reading calculate(AnalysisV2 input, Instant asOf) {
         var request = new AnalysisV2.Calculation(input.birth(), input.timeMode(), input.timeBand(), asOf, "v1");
-        var result = post("/internal/v2/calculate", request, AnalysisV2.Result.class);
+        var result = post("/internal/v2/details", request, Reading.class);
         if (!result.matches(input, asOf)) throw new CalculationException(Failure.INVALID_RESPONSE);
         return result;
     }

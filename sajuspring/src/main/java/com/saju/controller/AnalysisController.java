@@ -2,6 +2,8 @@ package com.saju.controller;
 
 import com.saju.dto.BirthInput;
 import com.saju.dto.AnalysisV2;
+import com.saju.dto.Reading;
+import java.util.List;
 import com.saju.dto.Chart;
 import com.saju.service.CalculationClient;
 import com.saju.service.CalculationClient.CalculationException;
@@ -33,7 +35,9 @@ public class AnalysisController {
     record Error(String code, String message) {}
 
     record ResponseV2(String analysisId, String analysisToken, Instant expiresAt, Chart chart,
-                      AnalysisV2.Summary timeAnalysis, boolean aiAvailable, int remainingQuestions) {}
+                      AnalysisV2.Summary timeAnalysis, boolean aiAvailable, int remainingQuestions,
+                      List<Reading.Fact> facts, List<Reading.Month> months,
+                      Reading.Cycles cycleAnalysis, List<Reading.Section> sections) {}
 
     @PostMapping(value = "/api/v2/analyses", consumes = "application/json")
     ResponseEntity<ResponseV2> analyzeV2(@RequestBody AnalysisV2 input) {
@@ -43,7 +47,8 @@ public class AnalysisController {
         }
         var result = client.calculate(input, now);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(
-                new ResponseV2(null, null, null, result.chart(), result.timeAnalysis(), false, 0));
+                new ResponseV2(null, null, null, result.chart(), result.timeAnalysis(), false, 0,
+                        result.facts(), result.months(), result.cycleAnalysis(), result.sections()));
     }
 
     @PostMapping(value = "/api/v1/analyses", consumes = "application/json")
