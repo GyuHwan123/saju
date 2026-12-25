@@ -4,7 +4,7 @@ import pytest
 
 from saju.calendar_kr import SEOUL, InvalidBirth, lunar_date, resolve_local, solar_date
 from saju.engine import calculate
-from saju.luck import annual, start_months
+from saju.luck import annual, cycle_date, start_months
 from saju.pillars import STEMS, cycle, day_index, god, hour_pair
 from saju.terms import EARLY, LATE, TERMS, interval
 
@@ -164,3 +164,11 @@ def test_luck():
     assert start_months(timedelta(0)) == 0
     assert chart(date(2023, 2, 20), basis="MALE")["luckCycles"][0]["branch"] == "축"
     assert "LUCK_AMBIGUOUS" in chart(date(2024, 2, 10), "14:22")["warnings"]
+
+
+def test_cycle_dates_are_anchored_to_birth():
+    birth = date(2023, 1, 31)
+    assert cycle_date(birth, 1) == date(2023, 2, 28)
+    assert cycle_date(birth, 13) == date(2024, 2, 29)
+    assert cycle_date(birth, 14) == date(2024, 3, 31)
+    assert cycle_date(date(2000, 2, 29), 120) == date(2010, 2, 28)

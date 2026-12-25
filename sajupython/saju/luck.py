@@ -1,4 +1,5 @@
-from datetime import timedelta
+from calendar import monthrange
+from datetime import date, timedelta
 
 from .pillars import cycle, god
 from .terms import EARLY, LATE, solar_year
@@ -15,6 +16,14 @@ def annual(day_index, as_of):
 def start_months(delta):
     # Three days correspond to 12 months. Half a month rounds up.
     return (delta + timedelta(hours=3)) // timedelta(hours=6)
+
+
+def cycle_date(birth: date, age_months: int) -> date:
+    """Resolve a returned month offset from birth, never from a clamped date."""
+    year, month = divmod(birth.month - 1 + age_months, 12)
+    year += birth.year
+    month += 1
+    return date(year, month, min(birth.day, monthrange(year, month)[1]))
 
 
 def cycles(year, month, index, start, end, basis, warnings):
