@@ -2,19 +2,19 @@
 
 ## 1. 목표 및 제약 조건
 
-- React(Vite), Spring Boot(Java 21), Python(FastAPI) 기존 코드 최대한 유지
+- React(Vite), Spring Boot(Java 17), Python 기존 코드 최대한 유지. FastAPI는 Phase 1-B 승인 후 구축
 - DB 및 회원가입·로그인 의존성을 제거하고 링크 하나로 이용 가능한 서비스 제공
 - 초기 사용자 10명 확보를 목표로 무료 운영 시도
 - 구형 노트북에서 Docker를 실행하지 않고 GitHub 연동 클라우드 빌드 활용
 - Oracle Cloud 계정 확보를 전제로 하지 않음
-- 통합 배포 후 실측 결과에 따라 분리 및 확장
+- Render 무료 인스턴스에 React 정적 파일, Spring Boot, Python/FastAPI를 단일 Docker 컨테이너로 배포한다. 메모리, CPU, 응답 시간을 측정하고 최적화한 후에도 자원 부족이나 안정성 문제가 지속되면 Python만 Koyeb으로 분리한다.
 
 ## 2. 목표 아키텍처
 
 ```text
 사용자 브라우저 (HTTPS)
         |
-Render 또는 Koyeb (단일 Docker 컨테이너)
+Render 무료 인스턴스 (단일 Docker 컨테이너)
         |
 Spring Boot (외부 공개 포트)
   |-- React 빌드 결과물 (정적 파일)
@@ -34,19 +34,22 @@ React는 빌드 후 Spring Boot의 정적 리소스로 제공한다. Node.js는 
 - [ ] Render, Koyeb의 최신 무료 RAM/CPU, 빌드 제한, 절전 정책, 트래픽 한도 확인
 - [ ] GitHub 연동 및 Dockerfile 기반 원격 빌드 지원 확인
 - [ ] 가입 조건, 결제수단 요구 여부, 초과 과금 정책 확인
-- [ ] 한 곳을 초기 배포 대상으로 선정
+- [x] 초기 배포 대상으로 Render 무료 인스턴스 선정
 
 512MB는 검토용 가정이며 최신 제공 조건이나 실제 실행 가능성을 보장하지 않는다.
 
 ### Phase 1. 기존 코드 분석 및 DB 의존성 제거
 
-- [ ] Codex로 현재 디렉터리, API 계약, 데이터 흐름, 테스트 및 DB 의존성 파악
-- [ ] 기존 코드와 목표 구조의 차이 및 삭제/유지/수정 대상 정리
-- [ ] 회원, 외부 사용자 연결, 저장·조회 기능 등 DB 의존 기능 제거 또는 재설계
-- [ ] JPA, JDBC, Flyway, DB 환경변수 등 불필요한 의존성 제거
-- [ ] 사주 계산 로직과 기존 HTTP 연동 및 유효성 검증 유지
-- [ ] 기존 테스트 수정 및 회귀 테스트 수행
-- [ ] 변경 전 Git 브랜치 또는 태그로 기존 버전 보존
+#### Phase 1-A. DB 없이 연결 확인
+
+- [x] [사전 분석](phase1-analysis.md) 및 변경 전 backup/pre-phase1 브랜치 보존
+- [x] 회원 코드, DB 설정, JPA, JDBC, Flyway 및 활성 마이그레이션 제거
+- [x] Spring Security와 GET /test의 Python 프로세스 호출 유지 및 회귀 테스트
+
+#### Phase 1-B. 별도 승인 대기
+
+- [ ] 서비스 기능, 계산 기준과 검증 사례 확정
+- [ ] 계산 엔진, FastAPI, HTTP 연동, 입력 검증 및 React 화면 구현과 테스트
 
 ### Phase 2. React와 Spring Boot 통합
 
@@ -78,7 +81,7 @@ python:
 
 JVM 힙 제한과 Python 단일 워커는 필요할 때 실측을 바탕으로 적용한다. JVM 힙 제한은 전체 프로세스 메모리 제한이 아니다.
 
-### Phase 4. 클라우드 배포
+### Phase 4. Render 무료 인스턴스 배포
 
 - [ ] GitHub에 변경사항과 Dockerfile push
 - [ ] 선택한 플랫폼에서 저장소, 브랜치, Dockerfile 경로 지정
@@ -99,18 +102,18 @@ JVM 힙 제한과 Python 단일 워커는 필요할 때 실측을 바탕으로 �
 
 판단 기준: 정상적인 예상 사용량에서 반복적인 OOM, 재시작, CPU 포화 또는 허용하기 어려운 응답 지연이 최적화 이후에도 발생하면 분리 배포를 검토한다. 구체적인 성능 목표는 초기 실측 후 결정한다.
 
-### Phase 6. 필요 시 분리 배포
+### Phase 6. 최적화 후에도 자원 부족 또는 불안정이 지속되면 Python을 Koyeb으로 분리
 
 ```text
-사용자 → 서버 A: Spring Boot + React
+사용자 → Render: Spring Boot + React
                   |
                   | HTTPS + 서버 간 인증
                   v
-         서버 B: Python / FastAPI
+         Koyeb: Python / FastAPI
 ```
 
 - [ ] 통합 Dockerfile에서 Python 실행 부분을 제거하고 개별 배포 설정 작성
-- [ ] Python을 별도 무료 플랫폼에 배포하고 플랫폼 포트에 바인딩
+- [ ] Python을 Koyeb에 배포하고 플랫폼 포트에 바인딩
 - [ ] `PYTHON_API_URL`을 새 서버 주소로 변경
 - [ ] 서버 간 인증, HTTPS, 타임아웃 및 오류 처리 확인
 - [ ] 새 Python 서버 정상 동작 확인 후 Spring 전환
