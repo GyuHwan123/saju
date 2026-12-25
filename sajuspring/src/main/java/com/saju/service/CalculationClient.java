@@ -20,6 +20,7 @@ public class CalculationClient {
     record Calculation(BirthInput birth, Instant asOf, String rulesVersion) {}
 
     public enum Failure {
+        INVALID_INTERESTS(422, "관심 분야는 서로 다른 항목으로 최대 두 개까지 선택해 주세요."),
         INVALID_NAME(422, "이름은 띄어쓰기 없이 한글 1~10음절로 입력하거나 비워 주세요."),
         INVALID_BIRTH(422, "출생일, 윤달 여부와 출생 시각을 확인해 주세요."),
         INVALID_RESPONSE(502, "계산 결과를 확인할 수 없습니다. 다시 시도해 주세요."),

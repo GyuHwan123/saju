@@ -22,10 +22,29 @@ public record AnalysisV2(BirthInput birth, Mode timeMode, Band timeBand) {
                 && (timeMode == Mode.RANGE) == (timeBand != null);
     }
 
-    // Only name is optional. Keep Jackson's missing-creator-property checks for the original fields.
+    public enum Interest {
+        LIFE("OVERVIEW"), CAREER("CAREER"), MONEY("MONEY"), LOVE("LOVE"),
+        SOCIAL("SOCIAL"), GROWTH("STRENGTHS"), YEAR("YEAR");
+
+        public final String topic;
+        Interest(String topic) { this.topic = topic; }
+    }
+
+    // Optional fields stay outside the required creator properties.
     public static final class Request {
         private final AnalysisV2 input;
         public NameInput name;
+        public List<Interest> interests = List.of();
+
+        public boolean validInterests() {
+            return interests != null && interests.size() <= 2
+                    && interests.stream().noneMatch(java.util.Objects::isNull)
+                    && new HashSet<>(interests).size() == interests.size();
+        }
+
+        public List<Interest> selected() {
+            return interests.isEmpty() ? List.of(Interest.LIFE) : List.copyOf(interests);
+        }
 
         @JsonCreator
         public Request(@JsonProperty("birth") BirthInput birth, @JsonProperty("timeMode") Mode mode,

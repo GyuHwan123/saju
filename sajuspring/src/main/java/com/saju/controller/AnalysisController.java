@@ -38,11 +38,16 @@ public class AnalysisController {
     record ResponseV2(String analysisId, String analysisToken, Instant expiresAt, Chart chart,
                       AnalysisV2.Summary timeAnalysis, boolean aiAvailable, int remainingQuestions,
                       List<Reading.Fact> facts, List<Reading.Month> months,
-                      Reading.Cycles cycleAnalysis, List<Reading.Section> sections, NameAnalysis nameAnalysis) {}
+                      Reading.Cycles cycleAnalysis, List<Reading.Section> sections, NameAnalysis nameAnalysis,
+                      List<AnalysisV2.Interest> interests) {}
 
     @PostMapping(value = "/api/v2/analyses", consumes = "application/json")
     ResponseEntity<ResponseV2> analyzeV2(@RequestBody AnalysisV2.Request request) {
         var input = request.input();
+        if (!request.validInterests()) {
+            throw new CalculationException(Failure.INVALID_INTERESTS);
+        }
+        var interests = request.selected();
         if (request.name != null && !request.name.valid()) {
             throw new CalculationException(Failure.INVALID_NAME);
         }
@@ -53,7 +58,8 @@ public class AnalysisController {
         var result = client.calculate(input, now, request.name);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(
                 new ResponseV2(null, null, null, result.chart(), result.timeAnalysis(), false, 0,
-                        result.facts(), result.months(), result.cycleAnalysis(), result.sections(), result.nameAnalysis()));
+                        result.facts(), result.months(), result.cycleAnalysis(), result.sections(interests),
+                        result.nameAnalysis(), interests));
     }
 
     @PostMapping(value = "/api/v1/analyses", consumes = "application/json")

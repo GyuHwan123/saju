@@ -148,6 +148,28 @@ class AnalysisTests {
     }
 
     @Test
+    void interestsArePublicOnlyAndValidatedBeforeCalculation() throws Exception {
+        var path = "/api/v2/analyses";
+        var input = "{\"birth\":" + INPUT + ",\"timeMode\":\"UNKNOWN\",\"timeBand\":null,\"interests\":";
+        for (String invalid : new String[]{"null", "[null]", "[\"LOVE\",\"LOVE\"]",
+                "[\"YEAR\",\"CAREER\",\"GROWTH\"]"}) {
+            mvc.perform(post(path).contentType("application/json").content(input + invalid + "}"))
+                    .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("INVALID_INTERESTS"));
+        }
+        for (String invalid : new String[]{"[0]", "\"YEAR\"", "[\"INVALID\"]"}) {
+            mvc.perform(post(path).contentType("application/json").content(input + invalid + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(calls.get()).isZero();
+        responseStatus = 503;
+        for (String valid : new String[]{"[]", "[\"GROWTH\",\"YEAR\"]"}) {
+            mvc.perform(post(path).contentType("application/json").content(input + valid + "}"))
+                    .andExpect(status().isServiceUnavailable());
+            assertThat(received).doesNotContain("interests", "GROWTH", "YEAR");
+        }
+    }
+
+    @Test
     void forwardsAuthoritativeTimeAndPreservesNulls() throws Exception {
         analyze(INPUT).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("no-store")))

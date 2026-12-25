@@ -27,6 +27,8 @@ async def main(port, *pids):
             start = perf_counter()
             try:
                 payload = sample(i)
+                if focused:
+                    payload["interests"] = ["CAREER", "GROWTH"]
                 if named:
                     payload["name"] = {"hangul": "김민수"}
                 response = await client.post("/api/v2/analyses", json=payload)
@@ -34,11 +36,13 @@ async def main(port, *pids):
                 result = response.json()
                 assert (result["timeAnalysis"] is None) == (i % 5 == 2)
                 assert (result.get("nameAnalysis") is not None) == named
+                assert result["interests"] == payload.get("interests", ["LIFE"])
                 return (perf_counter() - start) * 1000, len(response.content)
             except (httpx.HTTPError, KeyError, ValueError, AssertionError):
                 return None
 
         named = "--name" in sys.argv
+        focused = "--interests" in sys.argv
         for i in range(10):
             assert await run(i), i
         for n in (1, 2, 10):
@@ -63,4 +67,4 @@ async def main(port, *pids):
 
 
 if __name__ == "__main__":
-    asyncio.run(main(*(arg for arg in sys.argv[1:] if arg != "--name")))
+    asyncio.run(main(*(arg for arg in sys.argv[1:] if arg not in ("--name", "--interests"))))

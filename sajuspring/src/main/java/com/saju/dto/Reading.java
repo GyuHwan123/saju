@@ -39,6 +39,17 @@ public record Reading(Chart chart, AnalysisV2.Summary timeAnalysis, List<Fact> f
     public record Cycles(Status status, List<Route> routes, List<Integer> factIds) {}
     public record Section(String topic, List<Integer> factIds) {}
 
+    public List<Section> sections(List<AnalysisV2.Interest> interests) {
+        var priorities = interests.stream().map(i -> i.topic).toList();
+        var ordered = sections();
+        ordered.sort(java.util.Comparator.comparingInt(section -> {
+            if (section.topic.equals("OVERVIEW")) return -1;
+            int index = priorities.indexOf(section.topic);
+            return index < 0 ? priorities.size() : index;
+        }));
+        return ordered;
+    }
+
     private static final Set<String> POSITIONS = Set.of("year", "month", "day", "hour");
     private static final Set<String> GODS = Set.of("비견","겁재","식신","상관","편재","정재","편관","정관","편인","정인");
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
