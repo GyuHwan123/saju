@@ -1,6 +1,5 @@
 import TimeSummary from './TimeSummary'
 import FortuneCards from './FortuneCards'
-import NamePanel from './NamePanel'
 
 const positions = { year: '연주', month: '월주', day: '일주', hour: '시주' }
 const warnings = {
@@ -24,7 +23,12 @@ export default function Chart({ result }) {
   const { pillars, tenGods, elements: counts, annualLuck, luckCycles } = chart
   const date = new Date(chart.asOf).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })
   return <article className="results" id="result" tabIndex="-1" aria-label="사주 분석 결과">
-    <div className="title"><h2>나의 사주</h2><small>{date} 기준 · {chart.rulesVersion}</small></div>
+    <div className="title"><h2>나의 사주 풀이</h2><a href="#birth">입력 수정 ↑</a></div>
+    <FortuneCards data={result} />
+    <details id="calculations">
+    <summary>사주 원국과 계산 결과{timeAnalysis && ' · 시간별 차이'}</summary>
+    <small>{date} 기준 · {chart.rulesVersion}</small>
+    <p>원국은 태어난 연·월·일·시를 나타낸 표예요. 지지에 담긴 천간을 지장간이라 하며, 그중 대표인 본기를 풀이에 씁니다. 오행 개수에는 다른 지장간을 더하지 않아요.</p>
     {timeAnalysis && <TimeSummary result={timeAnalysis} elements={elements} positions={positions} age={age} />}
     {!timeAnalysis && chart.warnings.length > 0 && <ul className="notice">
       {chart.warnings.map(w => <li key={w}>{warnings[w] || '일부 결과를 확정할 수 없습니다.'}</li>)}
@@ -72,8 +76,8 @@ export default function Chart({ result }) {
         </li>)}</ol>
       </> : <p>대운을 표시할 수 없습니다. 위의 계산 안내를 확인해 주세요.</p>}
     </section>}
-    <FortuneCards data={result} />
-    {result.nameAnalysis && <NamePanel analysis={result.nameAnalysis} facts={result.facts} />}
+    </details>
+    <p className="disclaimer">전통 명리학과 성명학에 기반한 오락용 해석입니다. 의료·법률·투자 판단은 전문가와 상의하세요.</p>
     <a href="#birth">출생 정보로 돌아가기 ↑</a>
   </article>
 }

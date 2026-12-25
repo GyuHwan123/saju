@@ -49,7 +49,7 @@ export default function TimeSummary({ result, positions, elements, age }) {
       <p>여덟 글자에서 각 오행이 가장 적을 때와 많을 때입니다. 최댓값이 동시에 나타나지는 않을 수 있어요.</p>
       <div className="facts">{elements.map(([key, name, glyph]) => {
         const { min, max } = elementsByType[key]
-        return <div key={key}><small>{name} {glyph}</small><b>{min === max ? min : min + '–' + max}개</b></div>
+        return <div className={key} key={key}><small>{name} {glyph}</small><b>{min === max ? min : min + '–' + max}개</b></div>
       })}</div>
     </section>
     <section>

@@ -35,28 +35,36 @@ export default function NamePanel({ analysis, facts }) {
   const stem = facts[dayFactId].value[0]
   const sources = Object.fromEntries(syllables.map(s => [s.id, s.element]))
   sources['S' + dayFactId] = dayElement
-  const first = syllables[0].element
+  const same = dayLinks.filter(link => link.relation === 'SAME').length
+  const generate = dayLinks.filter(link => link.relation.startsWith('GENERAT')).length
+  const control = dayLinks.length - same - generate
+  const themes = [...new Set(syllables.map(s => symbols[s.element][2]))]
   return <section className="readings name-panel" aria-label="성명학 풀이">
-    <h2>이름의 발음오행</h2>
+    <h3>이름의 발음오행</h3>
     <p>전통 성명학을 활용한 오락용 풀이입니다. 운해식 표기 초성 기준으로 받침과 연음 등 실제 발음 전체를 분석하지 않습니다.</p>
-    <h3>이름 구성</h3>
-    <div className="facts">{syllables.map((s, i) => <div key={s.id}>
+    <div className="facts">{syllables.map((s, i) => <div className={s.element} key={s.id}>
       <small>{i + 1}번째 · {s.id}</small><b>{s.initial} · {symbols[s.element][0]}</b>
     </div>)}</div>
-    {Object.entries(symbols).map(([key, [label, image]]) => <p key={key}>
-      <b>{label} {elements[key]}개</b> · {image}
-    </p>)}
-    <details open>
-      <summary>이웃한 음절의 관계</summary>
-      {adjacent.length ? <Links links={adjacent} sources={sources} />
-        : <p>한 음절이라 이웃한 음절끼리의 비교는 없어요.</p>}
+    <h4>사주와 이름 함께 보기</h4>
+    <p>태어난 날의 첫 글자 ‘{stem}’은 {symbols[dayElement][0]}에 해당해요. 이 글자를 일간이라고 해요.</p>
+    <p>일간과 이름 {dayLinks.length}음절을 비교하면 {
+      [same && '같은 오행 ' + same + '개', generate && '서로 돕는 상생 ' + generate + '개',
+        control && '서로 조절하는 상극 ' + control + '개'].filter(Boolean).join(', ')}입니다.</p>
+    <p>이름 전체에서 읽은 주제는 {themes.map(t => '‘' + t + '’').join(', ')}입니다.
+      일간의 주제인 ‘{symbols[dayElement][2]}’과 함께 생각하면 어떤 일상이 떠오르나요?</p>
+    <details>
+      <summary>이름의 오행 구성과 상징</summary>
+      {Object.entries(symbols).map(([key, [label, image]]) => <p key={key}>
+        <b className={key}>{label} {elements[key]}개</b> · {image}
+      </p>)}
     </details>
-    <details open>
-      <summary>사주와 이름 함께 보기</summary>
-      <p>사주의 일간은 태어난 날의 천간입니다. 이 사주의 일간 글자 ‘{stem}’의 오행은 {symbols[dayElement][0]}입니다.</p>
-      <p>{dayElement === first
-        ? '일간과 첫 음절이 같은 상징을 담고 있어요. ‘' + symbols[first][2] + '’을 일상에서 어떻게 실천하는지 떠올려 보세요.'
-        : '일간의 ‘' + symbols[dayElement][2] + '’과 첫 음절의 ‘' + symbols[first][2] + '’을 함께 떠올려 보세요. 두 가지가 모두 필요했던 때가 있었나요?'}</p>
+    {!adjacent.length && <p>한 음절이라 이웃한 음절끼리의 비교는 없어요.</p>}
+    {adjacent.length > 0 && <details>
+      <summary>이웃한 음절의 관계</summary>
+      <Links links={adjacent} sources={sources} />
+    </details>}
+    <details>
+      <summary>일간과 각 음절의 관계</summary>
       <Links links={dayLinks} sources={sources} />
     </details>
     <details>
