@@ -7,6 +7,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 from .calendar_kr import InvalidBirth
 from .engine import calculate
+from .time_candidates import summarize
 
 
 class Model(BaseModel):
@@ -104,3 +105,53 @@ async def invalid(_, exc):
 def chart(payload: Request, response: Response) -> Chart:
     response.headers["Cache-Control"] = "no-store"
     return Chart(**calculate(payload.birth.model_dump(), payload.asOf, payload.rulesVersion))
+
+
+
+class RequestV2(Request):
+    timeMode: Literal["EXACT", "RANGE", "UNKNOWN"]
+    timeBand: Literal["DAWN", "MORNING", "AFTERNOON", "EVENING"] | None
+
+
+class Window(Model):
+    start: str
+    end: str
+    offsetSeconds: int
+
+
+class Fact(Model):
+    pillar: Pillar
+    tenGods: Pillar
+
+
+class Option(Fact):
+    windows: list[Window]
+
+
+class Bounds(Model):
+    min: int
+    max: int
+
+
+class TimeAnalysis(Model):
+    mode: Literal["RANGE", "UNKNOWN"]
+    band: str | None
+    coverageWarnings: list[str]
+    common: dict[str, Fact]
+    conditional: dict[str, list[Option]]
+    unresolved: list[str]
+    elementsByType: dict[str, Bounds]
+    directions: list[Literal["FORWARD", "REVERSE"]]
+    startAgeMonthsOptions: list[int]
+
+
+class ResultV2(Model):
+    chart: Chart
+    timeAnalysis: TimeAnalysis | None
+
+
+@app.post("/internal/v2/calculate", responses={422: {"model": Error}})
+def chart_v2(payload: RequestV2, response: Response) -> ResultV2:
+    response.headers["Cache-Control"] = "no-store"
+    return ResultV2(**summarize(payload.birth.model_dump(), payload.asOf,
+                                payload.rulesVersion, payload.timeMode, payload.timeBand))

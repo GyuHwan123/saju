@@ -65,3 +65,24 @@ def test_contract():
         "annualLuck", "luckCycles", "warnings"
     }
     assert set(app.openapi()["paths"][PATH]) == {"post"}
+
+
+
+def test_v2_contract():
+    async def post(**changes):
+        payload = dict(BASE, timeMode="EXACT", timeBand=None)
+        payload.update(changes)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                     base_url="http://local") as client:
+            return await client.post("/internal/v2/calculate", json=payload)
+
+    exact = asyncio.run(post())
+    assert exact.json() == {"chart": asyncio.run(send(BASE))[0].json(), "timeAnalysis": None}
+    unknown = dict(BASE["birth"], birthTime=None)
+    for bad in [dict(timeMode="UNKNOWN"), dict(timeMode="RANGE", birth=unknown),
+                dict(timeBand="DAWN"), dict(birth=unknown), dict(timeMode="OTHER"),
+                dict(birth=dict(unknown, date=dict(year=2023, month=3, day=1)), timeMode="UNKNOWN")]:
+        assert asyncio.run(post(**bad)).status_code == 422
+    result = asyncio.run(post(timeMode="RANGE", timeBand="DAWN", birth=unknown))
+    assert result.headers["cache-control"] == "no-store"
+    assert result.json()["timeAnalysis"]["common"]["day"]["pillar"] == {"stem": "기", "branch": "묘"}

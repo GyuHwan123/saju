@@ -7,6 +7,10 @@ from .terms import interval, year_month
 
 
 def calculate(birth, as_of, rules_version):
+    return calculate_with_day(birth, as_of, rules_version)[0]
+
+
+def calculate_with_day(birth, as_of, rules_version):
     if rules_version != "v1" or birth["timeZone"] != "Asia/Seoul":
         raise InvalidBirth("UNSUPPORTED_RULES")
     if as_of.tzinfo is None or not 1900 <= as_of.year <= 2029:
@@ -51,4 +55,4 @@ def calculate(birth, as_of, rules_version):
                 elements=elements, tenGods=relations,
                 luckCycles=cycles(year, month, left, start, end,
                                   birth["directionBasis"], warnings),
-                annualLuck=current, warnings=warnings)
+                annualLuck=current, warnings=warnings), day

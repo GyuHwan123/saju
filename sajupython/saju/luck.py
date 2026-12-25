@@ -26,13 +26,17 @@ def cycle_date(birth: date, age_months: int) -> date:
     return date(year, month, min(birth.day, monthrange(year, month)[1]))
 
 
+def is_forward(year, basis):
+    return (year % 2 == 0) == (basis == "MALE")
+
+
 def cycles(year, month, index, start, end, basis, warnings):
     if basis == "OMIT":
         warnings.append("DIRECTION_OMITTED")
         return []
     if start is None or month is None:
         return []
-    forward = (year % 2 == 0) == (basis == "MALE")
+    forward = is_forward(year, basis)
     step = 1 if forward else -1
     target_index = index + int(forward)
     if forward and start == LATE[index]:
