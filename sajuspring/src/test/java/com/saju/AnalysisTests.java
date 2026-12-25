@@ -60,7 +60,7 @@ class AnalysisTests {
     @DynamicPropertySource
     static void setup(DynamicPropertyRegistry registry) throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/internal/v1/calculate", exchange -> {
+        com.sun.net.httpserver.HttpHandler handler = exchange -> {
             try (exchange) {
                 calls.incrementAndGet();
                 received = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -75,7 +75,9 @@ class AnalysisTests {
                 exchange.sendResponseHeaders(responseStatus, json.length);
                 exchange.getResponseBody().write(json);
             }
-        });
+        };
+        server.createContext("/internal/v1/calculate", handler);
+        server.createContext("/internal/v2/calculate", handler);
         server.setExecutor(java.util.concurrent.ForkJoinPool.commonPool());
         server.start();
         registry.add("python.api-url", () -> "http://127.0.0.1:" + server.getAddress().getPort());
@@ -97,6 +99,24 @@ class AnalysisTests {
 
     ResultActions analyze(String input) throws Exception {
         return mvc.perform(post("/api/v1/analyses").contentType("application/json").content(input));
+    }
+
+    @Test
+    void checksTimeModesAndRejectsIncompleteSummary() throws Exception {
+        String input = "{\"birth\":" + INPUT + ",\"timeMode\":\"RANGE\",\"timeBand\":\"DAWN\"}";
+        String path = "/api/v2/analyses";
+        for (String mode : new String[]{"EXACT", "UNKNOWN"}) {
+            mvc.perform(post(path).contentType("application/json").content(input.replace("RANGE", mode)))
+                    .andExpect(status().isUnprocessableEntity());
+        }
+        mvc.perform(post(path).contentType("application/json").content(input.replace("DAWN", "OTHER")))
+                .andExpect(status().isBadRequest());
+        assertThat(calls.get()).isZero();
+        body = "{\"chart\":" + CHART + ",\"timeAnalysis\":null}";
+        mvc.perform(post(path).contentType("application/json").content(input))
+                .andExpect(status().isBadGateway());
+        assertThat(mapper.readTree(received).get("timeBand").asText()).isEqualTo("DAWN");
+        analyze(input).andExpect(status().isBadRequest());
     }
 
     @Test

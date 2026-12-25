@@ -22,11 +22,12 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.ignoringRequestMatchers(request ->
                 "POST".equals(request.getMethod())
-                        && (request.getContextPath() + "/api/v1/analyses").equals(request.getRequestURI())))
+                        && java.util.Set.of(request.getContextPath() + "/api/v1/analyses",
+                            request.getContextPath() + "/api/v2/analyses").contains(request.getRequestURI())))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/analyses").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/analyses", "/api/v2/analyses").permitAll()
                 .anyRequest().denyAll()
             );
 

@@ -1,6 +1,7 @@
 package com.saju.service;
 
 import com.saju.dto.BirthInput;
+import com.saju.dto.AnalysisV2;
 import com.saju.dto.Chart;
 import java.net.SocketTimeoutException;
 import java.time.Instant;
@@ -47,9 +48,22 @@ public class CalculationClient {
     }
 
     public Chart calculate(BirthInput birth, Instant asOf) {
+        Chart chart = post("/internal/v1/calculate", new Calculation(birth, asOf, "v1"), Chart.class);
+        if (!chart.matches(asOf)) throw new CalculationException(Failure.INVALID_RESPONSE);
+        return chart;
+    }
+
+    public AnalysisV2.Result calculate(AnalysisV2 input, Instant asOf) {
+        var request = new AnalysisV2.Calculation(input.birth(), input.timeMode(), input.timeBand(), asOf, "v1");
+        var result = post("/internal/v2/calculate", request, AnalysisV2.Result.class);
+        if (!result.matches(input, asOf)) throw new CalculationException(Failure.INVALID_RESPONSE);
+        return result;
+    }
+
+    private <T> T post(String path, Object request, Class<T> type) {
         try {
-            Chart chart = client.post().uri("/internal/v1/calculate")
-                    .body(new Calculation(birth, asOf, "v1"))
+            T chart = client.post().uri(path)
+                    .body(request)
                     .retrieve()
                     .onStatus(status -> status.value() != 200, (req, res) -> {
                         throw new CalculationException(switch (res.getStatusCode().value()) {
@@ -58,8 +72,8 @@ public class CalculationClient {
                             case 504 -> Failure.TIMEOUT;
                             default -> Failure.INVALID_RESPONSE;
                         });
-                    }).body(Chart.class);
-            if (chart == null || !chart.matches(asOf)) {
+                    }).body(type);
+            if (chart == null) {
                 throw new CalculationException(Failure.INVALID_RESPONSE);
             }
             return chart;

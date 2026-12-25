@@ -1,6 +1,7 @@
 package com.saju.controller;
 
 import com.saju.dto.BirthInput;
+import com.saju.dto.AnalysisV2;
 import com.saju.dto.Chart;
 import com.saju.service.CalculationClient;
 import com.saju.service.CalculationClient.CalculationException;
@@ -30,6 +31,20 @@ public class AnalysisController {
     record Analysis(String analysisId, String analysisToken, Instant expiresAt, Chart chart,
                     boolean aiAvailable, int remainingQuestions) {}
     record Error(String code, String message) {}
+
+    record ResponseV2(String analysisId, String analysisToken, Instant expiresAt, Chart chart,
+                      AnalysisV2.Summary timeAnalysis, boolean aiAvailable, int remainingQuestions) {}
+
+    @PostMapping(value = "/api/v2/analyses", consumes = "application/json")
+    ResponseEntity<ResponseV2> analyzeV2(@RequestBody AnalysisV2 input) {
+        Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+        if (!input.validOn(now.atZone(ZoneId.of("Asia/Seoul")).toLocalDate())) {
+            throw new CalculationException(Failure.INVALID_BIRTH);
+        }
+        var result = client.calculate(input, now);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(
+                new ResponseV2(null, null, null, result.chart(), result.timeAnalysis(), false, 0));
+    }
 
     @PostMapping(value = "/api/v1/analyses", consumes = "application/json")
     ResponseEntity<Analysis> analyze(@RequestBody BirthInput birth) {
