@@ -1,0 +1,10 @@
+-r requirements.txt
+lunar-python==1.5.0
+skyfield==1.55
+skyfield-data==7.0.0
+numpy==2.5.5
+jplephem==2.24
+sgp4==2.27
+pytest==9.2.0
+httpx==0.29.0
+psutil==7.2.2
