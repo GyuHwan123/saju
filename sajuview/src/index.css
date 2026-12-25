@@ -106,3 +106,9 @@ ol li { border-top:2px solid #7b9885 }
 .readings .evidence { font-size:14px; background:#faf9f2 }
 .readings select { display:block; margin:6px 0 16px }
 .readings .period { margin:5px 0 18px; padding-left:10px; border-left:3px solid #86a290 }
+
+.optional-name { grid-column:1/-1; min-width:0; display:grid; gap:6px }
+.name-panel { border-top:1px solid var(--line); padding-top:24px }
+.name-panel h3 { margin-top:22px }
+.sound-link { padding:10px 0; border-top:1px solid var(--line) }
+.name-panel .facts div { min-width:90px }

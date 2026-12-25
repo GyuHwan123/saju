@@ -9,7 +9,9 @@ try {
   page.setDefaultTimeout(8000)
   const errors = []
   const external = []
+  const urls = []
   page.on('request', r => {
+    urls.push(r.url())
     if (r.url().startsWith('http') && new URL(r.url()).hostname !== '127.0.0.1') external.push(r.url())
   })
   page.on('pageerror', e => errors.push(e.message))
@@ -35,6 +37,10 @@ try {
     return data
   }
   const exact = await submit()
+  assert.equal(exact.nameAnalysis, null)
+  const panel = result.locator('.name-panel')
+  const name = page.locator('#hangul')
+  assert.equal(await panel.count(), 0)
   assert.equal(exact.chart.luckCycles[0].startAgeMonths, 96)
   assert.equal(exact.timeAnalysis, null)
   assert.equal(await result.locator('ol li').count(), 8)
@@ -50,6 +56,25 @@ try {
     assert.equal(await card('MONTHS').locator('.period').count(), exact.months[month - 1].segments.length)
   }
   assert.equal(await card('CYCLES').locator('.period').count(), 8)
+  await name.fill('김 민수')
+  assert.equal(await result.count(), 0)
+  await page.locator('.submit').click()
+  assert.match(await page.getByRole('alert').innerText(), /1~10음절/)
+  await name.fill('김민수'.normalize('NFD'))
+  const named = await submit()
+  assert.deepEqual(named.nameAnalysis.syllables.map(s => s.initial), ['ㄱ', 'ㅁ', 'ㅅ'])
+  assert.deepEqual(named.nameAnalysis.syllables.map(s => s.element), ['wood', 'water', 'metal'])
+  assert.deepEqual(named.facts, exact.facts)
+  assert.deepEqual(named.sections, exact.sections)
+  assert.deepEqual({ ...named.chart, asOf: exact.chart.asOf }, exact.chart)
+  assert.ok(!JSON.stringify(named).includes('김민수'))
+  assert.match(await panel.innerText(), /사주와 이름 함께 보기/)
+  assert.equal(await panel.locator('.sound-link').count(), 5)
+  await name.fill('이')
+  assert.equal(await result.count(), 0)
+  await submit()
+  assert.match(await panel.innerText(), /한 음절/)
+  await name.fill('까따빠싸짜아김민수이')
   const v1 = await page.request.post(new URL('/api/v1/analyses', page.url()).href, {
     data: { calendar: 'SOLAR', date: { year: 2024, month: 2, day: 10 }, leapMonth: false,
       birthTime: '12:00', timeZone: 'Asia/Seoul', directionBasis: 'MALE' },
@@ -62,11 +87,14 @@ try {
   for (const band of ['DAWN', 'MORNING', 'AFTERNOON', 'EVENING']) {
     await page.locator('[name=band]').selectOption(band)
     assert.equal((await submit()).timeAnalysis.band, band)
+    assert.equal(await panel.locator('.sound-link').count(), 19)
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth))
     assert.match(await result.innerText(), /오행 분포 범위/)
   }
   await page.locator('#mode').selectOption('UNKNOWN')
   await page.locator('[name=day]').fill('04')
   const all = await submit()
+  assert.equal(all.nameAnalysis.dayLinks.length, 10)
   assert.equal(all.timeAnalysis.directions.length, 2)
   assert.match(await result.innerText(), /순행 또는 역행/)
   await card('CYCLES').locator(':scope > summary').click()
@@ -76,8 +104,11 @@ try {
       .includes(all.facts[route.periods[0][0]].value))
   }
   assert.ok(await result.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await name.fill('')
+  assert.equal(await result.count(), 0)
   await page.locator('#basis').selectOption('OMIT')
   assert.equal((await submit()).cycleAnalysis.status, 'OMITTED')
+  assert.equal(await panel.count(), 0)
   await card('CYCLES').locator(':scope > summary').click()
   assert.match(await card('CYCLES').innerText(), /생략/)
   await page.locator('#basis').selectOption('MALE')
@@ -87,6 +118,8 @@ try {
   await card('CYCLES').locator(':scope > summary').click()
   assert.match(await card('CYCLES').innerText(), /확정할 수 없어요/)
   assert.deepEqual(external, [])
+  assert.ok(urls.every(url => !decodeURIComponent(url).normalize('NFC').includes('김민수')))
+  assert.ok(await page.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).normalize('NFC').includes('김민수')))
   assert.deepEqual(errors, [])
   console.log('Edge desktop exact, v1 parity, mobile four bands + unknown passed')
 } finally {

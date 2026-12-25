@@ -18,6 +18,11 @@ export default function Home() {
     event.preventDefault()
     if (loading) return
     const data = new FormData(event.currentTarget)
+    const hangul = event.currentTarget.elements.namedItem('hangul').value.normalize('NFC')
+    if (hangul && !/^[가-힣]{1,10}$/u.test(hangul)) {
+      setError('이름은 띄어쓰기 없이 한글 1~10음절로 입력하거나 비워 주세요.')
+      return
+    }
     const birth = {
       calendar: lunar ? 'LUNAR' : 'SOLAR',
       date: { year: +data.get('year'), month: +data.get('month'), day: +data.get('day') },
@@ -29,7 +34,8 @@ export default function Home() {
     clearResult()
     setLoading(true)
     try {
-      setResult(await analyze({ birth, timeMode: mode, timeBand: data.get('band') }))
+      setResult(await analyze({ birth, timeMode: mode, timeBand: data.get('band'),
+        name: hangul ? { hangul } : undefined }))
       requestAnimationFrame(() => document.getElementById('result')?.focus())
     } catch (e) {
       setError(e.name === 'Error' ? e.message : '서비스 연결을 확인한 뒤 다시 시도해 주세요.')
@@ -82,6 +88,13 @@ export default function Home() {
             <option value="EVENING">저녁 · 18시부터 24시 전</option>
           </select>}
           {mode === 'UNKNOWN' && <p className="hint whole">하루 동안 가능한 결과를 비교합니다.</p>}
+        </div>
+        <div className="optional-name">
+          <label htmlFor="hangul">한글 이름 <small>선택</small></label>
+          <input id="hangul" type="text" autoComplete="off" spellCheck={false}
+            aria-describedby="name-help" placeholder="성 포함 한글 1~10음절" />
+          <small id="name-help">띄어쓰기 없이 입력하면 표기된 초성으로 발음오행을 함께 살펴봅니다.
+            이름은 계산에만 사용하며 비워도 사주를 볼 수 있어요.</small>
         </div>
         <div className="basis">
           <label htmlFor="basis">대운 계산 기준 <small>선택</small></label>

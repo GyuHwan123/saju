@@ -1,5 +1,6 @@
 import TimeSummary from './TimeSummary'
 import FortuneCards from './FortuneCards'
+import NamePanel from './NamePanel'
 
 const positions = { year: '연주', month: '월주', day: '일주', hour: '시주' }
 const warnings = {
@@ -72,6 +73,7 @@ export default function Chart({ result }) {
       </> : <p>대운을 표시할 수 없습니다. 위의 계산 안내를 확인해 주세요.</p>}
     </section>}
     <FortuneCards data={result} />
+    {result.nameAnalysis && <NamePanel analysis={result.nameAnalysis} facts={result.facts} />}
     <a href="#birth">출생 정보로 돌아가기 ↑</a>
   </article>
 }
