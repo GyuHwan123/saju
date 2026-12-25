@@ -8,6 +8,10 @@ try {
   const page = await browser.newPage()
   page.setDefaultTimeout(8000)
   const errors = []
+  const external = []
+  page.on('request', r => {
+    if (r.url().startsWith('http') && new URL(r.url()).hostname !== '127.0.0.1') external.push(r.url())
+  })
   page.on('pageerror', e => errors.push(e.message))
   await page.goto(process.argv[2] || 'http://127.0.0.1:5173')
   for (const [field, value] of Object.entries({ year: '2024', month: '02', day: '10', clock: '12:00' })) {
@@ -21,12 +25,31 @@ try {
     const res = await response
     assert.equal(res.status(), 200)
     await result.waitFor()
-    return res.json()
+    const data = await res.json()
+    assert.equal(data.aiAvailable, false)
+    assert.equal(data.sections.length, 11)
+    assert.equal(await result.locator('[data-topic]').count(), 11)
+    for (const s of data.sections) {
+      assert.ok(s.factIds.every(id => data.facts[id]?.id === id))
+    }
+    return data
   }
   const exact = await submit()
   assert.equal(exact.chart.luckCycles[0].startAgeMonths, 96)
   assert.equal(exact.timeAnalysis, null)
   assert.equal(await result.locator('ol li').count(), 8)
+  const card = topic => result.locator('[data-topic=' + topic + ']')
+  for (const s of exact.sections) {
+    const panel = card(s.topic)
+    if (s.topic !== 'OVERVIEW') await panel.locator(':scope > summary').click()
+    assert.ok((await panel.innerText()).length > 30)
+    assert.ok(await panel.locator('[data-fact]').count())
+  }
+  for (let month = 1; month <= 12; month++) {
+    await card('MONTHS').locator('select').selectOption(String(month))
+    assert.equal(await card('MONTHS').locator('.period').count(), exact.months[month - 1].segments.length)
+  }
+  assert.equal(await card('CYCLES').locator('.period').count(), 8)
   const v1 = await page.request.post(new URL('/api/v1/analyses', page.url()).href, {
     data: { calendar: 'SOLAR', date: { year: 2024, month: 2, day: 10 }, leapMonth: false,
       birthTime: '12:00', timeZone: 'Asia/Seoul', directionBasis: 'MALE' },
@@ -46,7 +69,24 @@ try {
   const all = await submit()
   assert.equal(all.timeAnalysis.directions.length, 2)
   assert.match(await result.innerText(), /순행 또는 역행/)
+  await card('CYCLES').locator(':scope > summary').click()
+  for (const [i, route] of all.cycleAnalysis.routes.entries()) {
+    await card('CYCLES').locator('select').selectOption(String(i))
+    assert.ok((await card('CYCLES').locator('.period').first().innerText())
+      .includes(all.facts[route.periods[0][0]].value))
+  }
   assert.ok(await result.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await page.locator('#basis').selectOption('OMIT')
+  assert.equal((await submit()).cycleAnalysis.status, 'OMITTED')
+  await card('CYCLES').locator(':scope > summary').click()
+  assert.match(await card('CYCLES').innerText(), /생략/)
+  await page.locator('#basis').selectOption('MALE')
+  await page.locator('#mode').selectOption('EXACT')
+  await page.locator('[name=clock]').fill('17:27')
+  assert.equal((await submit()).cycleAnalysis.status, 'UNKNOWN')
+  await card('CYCLES').locator(':scope > summary').click()
+  assert.match(await card('CYCLES').innerText(), /확정할 수 없어요/)
+  assert.deepEqual(external, [])
   assert.deepEqual(errors, [])
   console.log('Edge desktop exact, v1 parity, mobile four bands + unknown passed')
 } finally {

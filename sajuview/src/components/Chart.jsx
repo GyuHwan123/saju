@@ -1,4 +1,5 @@
 import TimeSummary from './TimeSummary'
+import FortuneCards from './FortuneCards'
 
 const positions = { year: '연주', month: '월주', day: '일주', hour: '시주' }
 const warnings = {
@@ -17,7 +18,8 @@ function age(months) {
   return Math.floor(months / 12) + '년 ' + months % 12 + '개월'
 }
 
-export default function Chart({ chart, timeAnalysis }) {
+export default function Chart({ result }) {
+  const { chart, timeAnalysis } = result
   const { pillars, tenGods, elements: counts, annualLuck, luckCycles } = chart
   const date = new Date(chart.asOf).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })
   return <article className="results" id="result" tabIndex="-1" aria-label="사주 분석 결과">
@@ -69,6 +71,7 @@ export default function Chart({ chart, timeAnalysis }) {
         </li>)}</ol>
       </> : <p>대운을 표시할 수 없습니다. 위의 계산 안내를 확인해 주세요.</p>}
     </section>}
+    <FortuneCards data={result} />
     <a href="#birth">출생 정보로 돌아가기 ↑</a>
   </article>
 }

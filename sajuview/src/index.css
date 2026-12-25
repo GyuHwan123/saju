@@ -97,3 +97,12 @@ ol li { border-top:2px solid #7b9885 }
 .results details { margin:12px 0 0; padding:12px; border:1px solid var(--line); border-radius:12px }
 .option { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; padding:10px 0; border-bottom:1px solid var(--line) }
 .summary > .annual:only-child { grid-column:1/-1 }
+
+.readings > details { padding:16px; background:#fff }
+.readings > details > summary { color:var(--green); font-weight:700 }
+.readings details[open] > summary { margin-bottom:12px }
+.readings p { margin:8px 0; line-height:1.75 }
+.readings .action { background:#edf2e9; padding:10px; border-radius:8px }
+.readings .evidence { font-size:14px; background:#faf9f2 }
+.readings select { display:block; margin:6px 0 16px }
+.readings .period { margin:5px 0 18px; padding-left:10px; border-left:3px solid #86a290 }

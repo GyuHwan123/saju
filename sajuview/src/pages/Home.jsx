@@ -96,7 +96,7 @@ export default function Home() {
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </form>
-    {result && <Chart chart={result.chart} timeAnalysis={result.timeAnalysis} />}
+    {result && <Chart result={result} />}
     <details>
       <summary>계산 기준과 개인정보 안내</summary>
       <p>양력 1901년 1월 1일부터 오늘까지, 한국 음력과 윤달을 지원합니다. 출생 당시 한국 표준시를 적용하며 경도 보정은 하지 않습니다.</p>
