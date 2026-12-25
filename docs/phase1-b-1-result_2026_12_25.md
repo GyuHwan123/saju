@@ -1,6 +1,6 @@
-# Phase 1-B-1 결과
+# Phase 1-B-1 결과 (2026-12-25)
 
-2026-12-25 · Windows, Python 3.12.0 · [계산 규칙과 기준 사례](saju-calculation-rules-v1.md)
+2026-12-25 · Windows, Python 3.12.0 · [계산 규칙과 기준 사례](saju-calculation-rules-v1_2026_12_25.md)
 
 **독립 Python 엔진과 POST /internal/v1/calculate를 구현했다.** pytest 45건, 지원 기간 47,117일 음양력 왕복, 절기 1,572건 교차 비교를 수행했다. 이 중 KASI 공표 자료와 직접 대조한 것은 음력·일진 5개 날짜와 2024·2026년의 절입 24개다. 모든 날짜를 공식 자료로 독립 검증한 것은 아니다.
 
@@ -54,7 +54,7 @@ python -m uvicorn saju.api:app --host 127.0.0.1 --port 8000 --no-access-log
 
 성공 200은 rulesVersion, asOf, pillars, elements, tenGods, luckCycles, annualLuck, warnings를 반환한다. 예제는 갑진·병인·갑진·경오, 오행 3/2/2/1/0(목화토금수), 대운 8개로 첫 시작은 96개월이다. 각 구간은 startAgeMonths 이상 endAgeMonthsExclusive 미만이다. 실제 날짜를 원하는 내부 호출자는 luck.cycle_date에 출생일과 각 월령을 전달할 수 있다. 인증을 구현하지 않은 내부 API이므로 외부 공개하지 않는다.
 
-형식 오류와 미지원 값은 422와 code, message로 전달하고 요청 원문은 돌려주지 않는다. 예로 INVALID_REQUEST, INVALID_DATE, INVALID_LUNAR_DATE, INVALID_LEAP_MONTH, AS_OF_OUT_OF_RANGE, DATE_OUT_OF_RANGE, FUTURE_BIRTH, AMBIGUOUS_TIME, NONEXISTENT_TIME이 있다. 불확실한 결과는 200에서 해당 값만 null 또는 빈 배열로 두고 warnings를 제공한다. 자세한 규칙은 [v1 문서](saju-calculation-rules-v1.md)에 있다.
+형식 오류와 미지원 값은 422와 code, message로 전달하고 요청 원문은 돌려주지 않는다. 예로 INVALID_REQUEST, INVALID_DATE, INVALID_LUNAR_DATE, INVALID_LEAP_MONTH, AS_OF_OUT_OF_RANGE, DATE_OUT_OF_RANGE, FUTURE_BIRTH, AMBIGUOUS_TIME, NONEXISTENT_TIME이 있다. 불확실한 결과는 200에서 해당 값만 null 또는 빈 배열로 두고 warnings를 제공한다. 자세한 규칙은 [v1 문서](saju-calculation-rules-v1_2026_12_25.md)에 있다.
 
 ## 4. 실행 및 검증 결과
 
