@@ -155,3 +155,55 @@ def chart_v2(payload: RequestV2, response: Response) -> ResultV2:
     response.headers["Cache-Control"] = "no-store"
     return ResultV2(**summarize(payload.birth.model_dump(), payload.asOf,
                                 payload.rulesVersion, payload.timeMode, payload.timeBand))
+
+
+
+Status = Literal["COMMON", "CONDITIONAL", "UNKNOWN", "OMITTED"]
+
+
+class EvidenceFact(Model):
+    id: int
+    rule: Literal["PILLAR", "MAIN", "HIDDEN", "STEM_JOIN", "BRANCH_JOIN", "CLASH",
+                  "TRANSIT", "BOUNDARY", "UNAVAILABLE"]
+    source: str
+    value: str
+    tenGod: str | None
+    status: Status
+
+
+class Segment(Model):
+    start: AwareDatetime
+    end: AwareDatetime
+    factIds: list[int]
+
+
+class Month(Model):
+    month: int
+    segments: list[Segment]
+
+
+class Route(Model):
+    monthPillar: str
+    direction: Literal["FORWARD", "REVERSE"]
+    starts: list[int]
+    periods: list[list[int]]
+
+
+class CycleAnalysis(Model):
+    status: Status
+    routes: list[Route]
+    factIds: list[int]
+
+
+class DetailedResult(ResultV2):
+    facts: list[EvidenceFact]
+    months: list[Month]
+    cycleAnalysis: CycleAnalysis
+
+
+@app.post("/internal/v2/details", responses={422: {"model": Error}})
+def details(payload: RequestV2, response: Response) -> DetailedResult:
+    response.headers["Cache-Control"] = "no-store"
+    return DetailedResult(**summarize(payload.birth.model_dump(), payload.asOf,
+                                      payload.rulesVersion, payload.timeMode, payload.timeBand,
+                                      detailed=True))

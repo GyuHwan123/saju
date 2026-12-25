@@ -82,12 +82,19 @@ def clock(local, day):
                                   else "auto")
 
 
-def summarize(birth, as_of, version, mode, band, *, reference=False):
+def summarize(birth, as_of, version, mode, band, *, reference=False, detailed=False):
     if (mode == "EXACT") != (birth["birthTime"] is not None) or (mode == "RANGE") != (band is not None):
         raise InvalidBirth("INVALID_TIME_MODE")
     chart, day = calculate_with_day(birth, as_of, version)
+    if detailed:
+        from .features import Evidence
+        evidence = Evidence(day, chart, birth["directionBasis"], reference)
     if mode == "EXACT":
-        return dict(chart=chart, timeAnalysis=None)
+        result = dict(chart=chart, timeAnalysis=None)
+        if detailed:
+            evidence.exact()
+            result.update(evidence.build())
+        return result
 
     d = day_index(day)
     basis = birth["directionBasis"]
@@ -128,10 +135,15 @@ def summarize(birth, as_of, version, mode, band, *, reference=False):
                         runs[-1][1] = b + TICK
                     else:
                         runs.append([a, b + TICK, delta])
+                direction, months = None, ()
                 if basis != "OMIT":
                     forward = is_forward(year, basis)
-                    directions.add("FORWARD" if forward else "REVERSE")
-                    ages.update(starts(index, forward, a, b))
+                    direction = "FORWARD" if forward else "REVERSE"
+                    directions.add(direction)
+                    months = tuple(starts(index, forward, a, b))
+                    ages.update(months)
+                if detailed:
+                    evidence.add(pillars, direction, months)
             start = finish
     if not limits:
         raise InvalidBirth("FUTURE_BIRTH" if "PARTIAL_DAY" in warnings else "NO_VALID_LOCAL_TIME")
@@ -157,7 +169,10 @@ def summarize(birth, as_of, version, mode, band, *, reference=False):
         unresolved.add("LUCK_DIRECTION")
     if not chart["annualLuck"]:
         unresolved.add("ANNUAL_AMBIGUOUS")
-    return dict(chart=chart, timeAnalysis=dict(
+    result = dict(chart=chart, timeAnalysis=dict(
         mode=mode, band=band, coverageWarnings=sorted(warnings),
         common=common, conditional=conditional, unresolved=sorted(unresolved),
         elementsByType=limits, directions=sorted(directions), startAgeMonthsOptions=sorted(ages)))
+    if detailed:
+        result.update(evidence.build())
+    return result
