@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from .calendar_kr import InvalidBirth
 from .engine import calculate
 from .time_candidates import summarize
+from .naming import NameAnalysis, NameInput, analyze_name
 
 
 class Model(BaseModel):
@@ -195,15 +196,22 @@ class CycleAnalysis(Model):
     factIds: list[int]
 
 
+class DetailsRequest(RequestV2):
+    name: NameInput | None = None
+
+
 class DetailedResult(ResultV2):
+    nameAnalysis: NameAnalysis | None = None
     facts: list[EvidenceFact]
     months: list[Month]
     cycleAnalysis: CycleAnalysis
 
 
 @app.post("/internal/v2/details", responses={422: {"model": Error}})
-def details(payload: RequestV2, response: Response) -> DetailedResult:
+def details(payload: DetailsRequest, response: Response) -> DetailedResult:
     response.headers["Cache-Control"] = "no-store"
-    return DetailedResult(**summarize(payload.birth.model_dump(), payload.asOf,
-                                      payload.rulesVersion, payload.timeMode, payload.timeBand,
-                                      detailed=True))
+    result = summarize(payload.birth.model_dump(), payload.asOf, payload.rulesVersion,
+                       payload.timeMode, payload.timeBand, detailed=True)
+    if payload.name:
+        result["nameAnalysis"] = analyze_name(payload.name, result["facts"])
+    return DetailedResult(**result)
