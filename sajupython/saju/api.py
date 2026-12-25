@@ -1,0 +1,106 @@
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+
+from .calendar_kr import InvalidBirth
+from .engine import calculate
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class BirthDate(Model):
+    year: int = Field(strict=True, ge=1900, le=2029)
+    month: int = Field(strict=True, ge=1, le=12)
+    day: int = Field(strict=True, ge=1, le=31)
+
+
+class Birth(Model):
+    calendar: Literal["SOLAR", "LUNAR"]
+    date: BirthDate
+    leapMonth: Annotated[bool, Field(strict=True)]
+    birthTime: Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")] | None
+    timeZone: Literal["Asia/Seoul"]
+    directionBasis: Literal["MALE", "FEMALE", "OMIT"]
+
+
+class Request(Model):
+    birth: Birth
+    asOf: AwareDatetime
+    rulesVersion: Literal["v1"]
+
+    @field_validator("asOf", mode="before")
+    @classmethod
+    def require_iso(cls, value):
+        if not isinstance(value, str) or "T" not in value or not value.endswith(("Z", "+00:00")):
+            raise ValueError("UTC timestamp required")
+        return value
+
+
+class Pillar(Model):
+    stem: str
+    branch: str
+
+
+class Pillars(Model):
+    year: Pillar | None
+    month: Pillar | None
+    day: Pillar
+    hour: Pillar | None
+
+
+class Elements(Model):
+    wood: int
+    fire: int
+    earth: int
+    metal: int
+    water: int
+    total: int
+
+
+class Luck(Pillar):
+    startAgeMonths: int
+    endAgeMonthsExclusive: int
+
+
+class Annual(Pillar):
+    year: int
+    tenGod: str
+
+
+class Chart(Model):
+    rulesVersion: Literal["v1"]
+    asOf: AwareDatetime
+    pillars: Pillars
+    elements: Elements
+    tenGods: Pillars
+    luckCycles: list[Luck]
+    annualLuck: Annual | None
+    warnings: list[Literal["UNKNOWN_TIME", "TERM_AMBIGUOUS", "DIRECTION_OMITTED",
+                           "LUCK_AMBIGUOUS", "ANNUAL_AMBIGUOUS"]]
+
+
+class Error(Model):
+    code: str
+    message: str
+
+
+app = FastAPI(title="Saju calculation", version="1")
+
+
+@app.exception_handler(RequestValidationError)
+@app.exception_handler(InvalidBirth)
+async def invalid(_, exc):
+    code = str(exc) if isinstance(exc, InvalidBirth) else "INVALID_REQUEST"
+    return JSONResponse({"code": code, "message": "입력값과 지원 범위를 확인하세요."},
+                        status_code=422, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/internal/v1/calculate", responses={422: {"model": Error}})
+def chart(payload: Request, response: Response) -> Chart:
+    response.headers["Cache-Control"] = "no-store"
+    return Chart(**calculate(payload.birth.model_dump(), payload.asOf, payload.rulesVersion))
