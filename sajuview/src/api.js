@@ -1,8 +1,8 @@
-export async function analyze(birth) {
-  const response = await fetch('/api/v1/analyses', {
+export async function analyze(request) {
+  const response = await fetch('/api/v2/analyses', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(birth),
+    body: JSON.stringify(request),
     cache: 'no-store',
     signal: AbortSignal.timeout(12000),
   })
@@ -13,5 +13,5 @@ export async function analyze(birth) {
   if (!response.ok || !data.chart) {
     throw new Error(data.message || '결과를 받아오지 못했습니다.')
   }
-  return data.chart
+  return data
 }

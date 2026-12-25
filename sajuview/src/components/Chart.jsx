@@ -1,3 +1,5 @@
+import TimeSummary from './TimeSummary'
+
 const positions = { year: '연주', month: '월주', day: '일주', hour: '시주' }
 const warnings = {
   UNKNOWN_TIME: '출생 시간을 몰라 시주와 대운은 제외했습니다.',
@@ -15,15 +17,16 @@ function age(months) {
   return Math.floor(months / 12) + '년 ' + months % 12 + '개월'
 }
 
-export default function Chart({ chart }) {
+export default function Chart({ chart, timeAnalysis }) {
   const { pillars, tenGods, elements: counts, annualLuck, luckCycles } = chart
   const date = new Date(chart.asOf).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })
   return <article className="results" id="result" tabIndex="-1" aria-label="사주 분석 결과">
     <div className="title"><h2>나의 사주</h2><small>{date} 기준 · {chart.rulesVersion}</small></div>
-    {chart.warnings.length > 0 && <ul className="notice">
+    {timeAnalysis && <TimeSummary result={timeAnalysis} elements={elements} positions={positions} age={age} />}
+    {!timeAnalysis && chart.warnings.length > 0 && <ul className="notice">
       {chart.warnings.map(w => <li key={w}>{warnings[w] || '일부 결과를 확정할 수 없습니다.'}</li>)}
     </ul>}
-    <section>
+    {!timeAnalysis && <section>
       <h3>사주팔자와 십성</h3>
       <table>
         <thead><tr><th scope="col">구분</th>{Object.entries(positions).map(([key, label]) =>
@@ -37,16 +40,16 @@ export default function Chart({ chart }) {
           </tr>)}</tbody>
       </table>
       <p>십성은 일간을 중심으로 천간과 지지의 본기를 비교한 관계입니다.</p>
-    </section>
+    </section>}
     <div className="summary">
-      <section>
+      {!timeAnalysis && <section>
         <h3>오행 분포 <small>확정된 {counts.total}자 기준</small></h3>
         {elements.map(([key, name, glyph]) => <div className={'bar ' + key} key={key}>
           <span>{name} <b>{glyph}</b></span>
           <div><i style={{ width: (counts[key] / counts.total * 100) + '%' }} /></div>
           <span>{counts[key]}개</span>
         </div>)}
-      </section>
+      </section>}
       <section className="annual">
         <h3>세운</h3>
         {annualLuck ? <>
@@ -56,7 +59,7 @@ export default function Chart({ chart }) {
         </> : <p>입춘 경계 · 미확정</p>}
       </section>
     </div>
-    <section>
+    {!timeAnalysis && <section>
       <h3>대운 흐름</h3>
       {luckCycles.length ? <>
         <p>출생 후 각 대운이 시작되는 시점입니다. 한 구간은 10년입니다.</p>
@@ -65,7 +68,7 @@ export default function Chart({ chart }) {
           <small>{age(cycle.startAgeMonths)}</small>
         </li>)}</ol>
       </> : <p>대운을 표시할 수 없습니다. 위의 계산 안내를 확인해 주세요.</p>}
-    </section>
+    </section>}
     <a href="#birth">출생 정보로 돌아가기 ↑</a>
   </article>
 }

@@ -4,13 +4,13 @@ import Chart from '../components/Chart'
 
 export default function Home() {
   const [lunar, setLunar] = useState(false)
-  const [unknown, setUnknown] = useState(false)
+  const [mode, setMode] = useState('EXACT')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [chart, setChart] = useState(null)
+  const [result, setResult] = useState(null)
 
   function clearResult() {
-    setChart(null)
+    setResult(null)
     setError('')
   }
 
@@ -22,14 +22,14 @@ export default function Home() {
       calendar: lunar ? 'LUNAR' : 'SOLAR',
       date: { year: +data.get('year'), month: +data.get('month'), day: +data.get('day') },
       leapMonth: lunar && data.has('leap'),
-      birthTime: unknown ? null : data.get('clock'),
+      birthTime: data.get('clock'),
       timeZone: 'Asia/Seoul',
       directionBasis: data.get('basis'),
     }
     clearResult()
     setLoading(true)
     try {
-      setChart(await analyze(birth))
+      setResult(await analyze({ birth, timeMode: mode, timeBand: data.get('band') }))
       requestAnimationFrame(() => document.getElementById('result')?.focus())
     } catch (e) {
       setError(e.name === 'Error' ? e.message : '서비스 연결을 확인한 뒤 다시 시도해 주세요.')
@@ -66,11 +66,22 @@ export default function Home() {
           </div>
         </div>
         <div className="group">
-          <div className="line"><label htmlFor="clock">출생 시간</label>
-            <label><input type="checkbox" name="unknown" checked={unknown}
-              onChange={e => setUnknown(e.target.checked)} /> 시간 모름</label>
+          <div className="line"><label htmlFor="mode">출생 시간</label>
+            <select id="mode" value={mode} onChange={e => setMode(e.target.value)}>
+              <option value="EXACT">정확한 시간</option>
+              <option value="RANGE">대략적인 시간</option>
+              <option value="UNKNOWN">시간 모름</option>
+            </select>
           </div>
-          <input type="time" id="clock" name="clock" disabled={unknown} required={!unknown} />
+          {mode === 'EXACT' && <input type="time" aria-label="출생 시각" name="clock" required />}
+          {mode === 'RANGE' && <select aria-label="출생 시간대" name="band" required defaultValue="">
+            <option disabled value="">시간대를 선택하세요</option>
+            <option value="DAWN">새벽 · 00시부터 06시 전</option>
+            <option value="MORNING">오전 · 06시부터 12시 전</option>
+            <option value="AFTERNOON">오후 · 12시부터 18시 전</option>
+            <option value="EVENING">저녁 · 18시부터 24시 전</option>
+          </select>}
+          {mode === 'UNKNOWN' && <p className="hint whole">하루 동안 가능한 결과를 비교합니다.</p>}
         </div>
         <div className="basis">
           <label htmlFor="basis">대운 계산 기준 <small>선택</small></label>
@@ -80,16 +91,16 @@ export default function Home() {
             <option value="FEMALE">여성 기준</option>
           </select>
         </div>
-        <p className="hint">출생 시간과 계산 기준을 모두 선택하면 10년 단위의 대운도 볼 수 있어요.</p>
+        <p className="hint">기준을 선택하면 시간을 몰라도 첫 대운이 언제 시작될 수 있는지 살펴볼 수 있어요.</p>
         <button className="submit" type="submit">{loading ? '계산 중…' : '사주 계산하기'} <span aria-hidden="true">→</span></button>
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </form>
-    {chart && <Chart chart={chart} />}
+    {result && <Chart chart={result.chart} timeAnalysis={result.timeAnalysis} />}
     <details>
       <summary>계산 기준과 개인정보 안내</summary>
       <p>양력 1901년 1월 1일부터 오늘까지, 한국 음력과 윤달을 지원합니다. 출생 당시 한국 표준시를 적용하며 경도 보정은 하지 않습니다.</p>
-      <p>연주와 세운은 입춘, 월주는 절입, 일주는 자정에 바뀝니다. 시간이 없거나 경계에 걸리면 확정된 부분만 표시합니다.</p>
+      <p>연주와 세운은 입춘, 월주는 절입, 일주는 자정에 바뀝니다. 시간을 모르면 공통점과 시간에 따라 달라지는 부분을 나눠 보여 드립니다.</p>
       <p>입력과 결과를 저장하지 않습니다. 전통적인 사주 규칙을 바탕으로 한 참고용 결과입니다.</p>
     </details>
   </>
